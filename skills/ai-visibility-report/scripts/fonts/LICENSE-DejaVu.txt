@@ -1,0 +1,13 @@
+DejaVu Sans (DejaVuSans.ttf, DejaVuSans-Bold.ttf, DejaVuSans-Oblique.ttf)
+
+These font files are redistributed unmodified from the DejaVu fonts project.
+They are NOT covered by this repository's MIT license.
+
+License: DejaVu Fonts License, a free license derived from the Bitstream Vera
+Fonts license (glyphs added by DejaVu are in the public domain; the Bitstream
+Vera part is under the Bitstream Vera license; some glyphs come from the Arev
+Fonts under the same Vera-style terms). Free to use, copy, embed and
+redistribute, including commercially; modified versions must be renamed.
+
+Full license text and source: https://dejavu-fonts.github.io/License.html
+Project: https://dejavu-fonts.github.io/
