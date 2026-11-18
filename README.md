@@ -9,6 +9,10 @@ asks every prompt to all four assistants with live web search through the DataFo
 Optimization API, and computes every number with a script, never in the model's head. The
 headline counts unbranded prompts only, because a branded question echoes the name back.
 
+A live dashboard with Google and AI on one page instead of a PDF: the
+[seo-llm-dashboard](https://github.com/victor-shulga/seo-llm-dashboard) skill runs the same measurement
+itself, no need to install both.
+
 ## What you get
 
 → a PDF: AI Visibility Score, mention share and citation share (kept separate), results
