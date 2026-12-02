@@ -7,6 +7,7 @@
     avr.py finalize <config.json>              apply prominence.json, aggregate, build PDF, check pages
     avr.py remeasure <config.json>             roll the run folder to the current month: same prompts,
                                                models pinned, last month's score -> prose.previous
+    avr.py pages    <config.json> [--yes]      page-level citations (LLM Mentions dataset) for config "pages"
 
 All files live next to the config (the run folder). Costs money only in `collect`
 and `volume`; everything else is local. `collect` resumes: re-running skips cells
@@ -263,6 +264,55 @@ def remeasure(cfg_path):
           f" · previous score {summ['ai_visibility_score']}")
 
 
+def pages(cfg_path, yes=False):
+    """How often specific pages are cited as sources in AI answers (LLM Mentions dataset).
+
+    Config `pages`: up to 10 of {"key": "label", "url": "https://...", "subpaths": true}.
+    One multi_target_metrics call per platform: Google AI Overviews always, ChatGPT only for
+    United States / English (the dataset has nothing else). About $0.10 per call.
+    """
+    cfg, run, _ = load(cfg_path)
+    pg = cfg.get("pages") or []
+    if not pg or len(pg) > 10:
+        raise SystemExit('config needs "pages": 1-10 of {"key", "url", "subpaths"}')
+    plats = ["google"] + (["chat_gpt"] if cfg["location_name"] == "United States"
+                          and cfg["language_code"] == "en" else [])
+    print(f"{len(pg)} pages × {len(plats)} platforms ({', '.join(plats)}) · about ${0.10 * len(plats):.2f}")
+    if not yes:
+        print("nothing spent. Add --yes to run.")
+        return
+    targets = [{"key": p["key"], "target": [{"url": p["url"], "search_filter": "include",
+                "search_scope": ["sources"], "include_subpaths": bool(p.get("subpaths"))}]} for p in pg]
+    out, spent = {}, 0.0
+    for plat in plats:
+        r = dfs.call("POST", "/ai_optimization/llm_mentions/multi_target_metrics/live",
+                     {"targets": targets, "platform": plat, "location_name": cfg["location_name"],
+                      "language_code": cfg["language_code"]})
+        if r.get("failed"):
+            print(f"{plat}: not measured ({r.get('error')})")   # not_measured, never 0
+            continue
+        spent += r.get("cost") or 0
+        items = {i["key"]: i for i in (r["tasks"][0].get("result") or [{}])[0].get("items") or []}
+        rows = []
+        for p in pg:
+            it = items.get(p["key"])
+            tot = (it or {}).get("total") or {}
+            rows.append({"key": p["key"], "url": p["url"], "subpaths": bool(p.get("subpaths")),
+                         "status": "measured" if it else "not_measured",
+                         "mentions": tot.get("mentions"), "ai_search_volume": tot.get("ai_search_volume"),
+                         "top_sources": [s["key"] for s in (it or {}).get("sources_domain") or []
+                                         if s.get("mentions")][:5]})
+        out[plat] = rows
+        print(f"\n{plat}")
+        for row in rows:
+            print(f"  {row['key']:<24} cited {row['mentions'] if row['mentions'] is not None else '—':>4}"
+                  f" · AI volume {row['ai_search_volume'] if row['ai_search_volume'] is not None else '—':>6}"
+                  f"  {row['url']}{' (+subpaths)' if row['subpaths'] else ''}")
+    save({"date": __import__("datetime").date.today().isoformat(), "platforms": out},
+         os.path.join(run, "_page_mentions.json"))
+    print(f"\nspent ${spent:.3f} · written _page_mentions.json")
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
@@ -277,5 +327,7 @@ if __name__ == "__main__":
         finalize(cfg_path)
     elif cmd == "remeasure":
         remeasure(cfg_path)
+    elif cmd == "pages":
+        pages(cfg_path, "--yes" in sys.argv)
     else:
         raise SystemExit(__doc__)

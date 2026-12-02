@@ -180,6 +180,19 @@ shares, invisible prompts count, top competitor by share of voice, the 2-3 findi
 matter most, and the cost of the run. Say plainly that it is a point-in-time snapshot: the
 same prompt asked again gives a different answer, so single-cell movements are noise.
 
+## Page-level citations (optional, about 0.10 USD per platform)
+
+Which exact pages the assistants cite, the client's versus a competitor's, from DataForSEO's LLM Mentions
+dataset (a passive database, not the live answers of this run). Add up to 10 of
+`{"key": "label", "url": "https://...", "subpaths": true}` under `"pages"` in the config (`subpaths` = the
+whole section, e.g. `/blog/`), then `python3 <skill-dir>/scripts/avr.py pages <config.json>` prints the cost
+and `--yes` spends it. Google AI Overviews always; ChatGPT only for United States / English (the dataset has
+nothing else). Writes `_page_mentions.json`: per platform, per page `mentions` (times cited as a source),
+`ai_search_volume` of the questions where it was cited, and the domains cited next to it. A failed platform is
+`not_measured`, never 0. Good pairs: the client's service or case page vs the competitor page that wins the
+same prompt (see the citation landscape). Quote these numbers in the `citations` or `opportunities` prose as
+dataset estimates, kept apart from the live-answer shares.
+
 ## Known traps (all hit on real runs)
 
 | Trap | What happened | Where it's handled |
@@ -201,7 +214,7 @@ same prompt asked again gives a different answer, so single-cell movements are n
 
 | File | Role |
 |---|---|
-| `scripts/avr.py` | the CLI: collect, volume, review, finalize, remeasure |
+| `scripts/avr.py` | the CLI: collect, volume, review, finalize, remeasure, pages |
 | `scripts/dfs.py` | DataForSEO transport, answer parsing, domain and visible-text helpers |
 | `scripts/aggregate.py` | checkpoint + config + prose -> data JSON (all numbers) |
 | `scripts/build_report.py` | data JSON -> PDF (fixed skeleton; white-label from config) |

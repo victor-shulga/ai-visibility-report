@@ -6,6 +6,10 @@
     {"name": "Sample Labs", "domain": "example.org", "pattern": "sample\\s*labs"},
     {"name": "Demo Works", "domain": "example.net", "pattern": "\\bdemo\\s*works"}
   ],
+  "pages": [
+    {"key": "Example Studio services", "url": "https://example.com/services/", "subpaths": true},
+    {"key": "Sample Labs services", "url": "https://example.org/services/", "subpaths": true}
+  ],
   "competitor_live_probing": true,
   "location_name": "United States",
   "language_code": "en",
