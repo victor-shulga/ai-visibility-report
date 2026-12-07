@@ -154,6 +154,13 @@ computed numbers in `<domain>_ai_visibility_<slug>.json`. Read `sections` and wr
   run (invisible prompts, a cited third-party domain, a competitor's share, an entity error).
   GEO moves: fix the entity, earn placement on the lists and directories the models cite,
   third-party proof, pages that answer the invisible prompts. No recycled SEO checklists.
+- `fan_out.insight` (section «What AI Searches Before Answering», since 07.12.2026): the
+  searches ChatGPT, Claude and Gemini ran before answering, captured free from the same
+  live calls (`fan_out_queries`; Perplexity does not expose them). Say which searches recur
+  across models, whether the brand ranks for them, and which `site:` domains the model
+  opened directly (`sites_checked`: its working shortlist). At least one opportunity should
+  turn the recurring searches into pages or placements. Runs collected before 07.12.2026
+  show the section as «no data» with the reason; the next `collect` fills it.
 
 Near-zero visibility is a normal result. The story is "here is exactly where you are
 invisible and how to get in", and the PDF renders the invisibility call-out on its own.

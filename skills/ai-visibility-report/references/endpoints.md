@@ -361,6 +361,12 @@ endpoint — so a large matrix or competitor live probing can take many minutes.
   citation rate as under-measured rather than scoring it 0.
 - **cited_sources**: capture every third-party domain/page the answer links, for the
   citation landscape.
+- **fan_out_queries** (`R[0].fan_out_queries`, list or null): the web searches the model
+  ran before answering. ChatGPT, Claude, Gemini return them; Perplexity returns null.
+  Stored per cell as `fan_out`; feeds the «What AI Searches Before Answering» section.
+- **prominence** (judgment call from the answer): the brand is the single lead
+  recommendation = `Named first`; one of several named options = `Shortlist`;
+  mentioned but not recommended = `Passing mention`; not present = `Absent`.
 - **prominence** (judgment call from the answer): the brand is the single lead
   recommendation = `Named first`; one of several named options = `Shortlist`;
   mentioned but not recommended = `Passing mention`; not present = `Absent`.

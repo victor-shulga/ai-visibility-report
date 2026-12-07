@@ -153,5 +153,8 @@ def live_answer(llm, model, prompt, country="US", max_tokens=4096):
         if u not in seen:
             seen.add(u)
             sources.append(u)
+    # fan_out_queries = the web searches the model ran before answering (None when the
+    # model does not expose them: Perplexity returns null; an empty list means it searched nothing)
     return {"status": "measured", "text": body_text, "sources": sources,
-            "web_search": res.get("web_search"), "cost": r.get("cost") or 0}
+            "web_search": res.get("web_search"), "fan_out_queries": res.get("fan_out_queries"),
+            "cost": r.get("cost") or 0}

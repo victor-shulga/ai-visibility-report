@@ -13,6 +13,7 @@ but a section without its `insight` renders without a takeaway box.
   "by_llm":             { "insight": "Which model recognises/recommends/cites and why (read the answers)." },
   "by_prompt":          { "insight": "The invisible prompts are the target list; entity errors found." },
   "citation_landscape": { "insight": "Top cited domains, brand's own rank, stale domains still cited." },
+  "fan_out":            { "insight": "Which searches recur across models, whether the brand ranks for any of them, the content gap they show." },
   "competitors":        { "insight": "Who holds share of voice and on which topic cluster." },
   "search_volume": {
     "rows": [ { "keyword": "topic phrasing", "ai_search_volume": 0 } ],

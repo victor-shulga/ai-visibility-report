@@ -260,11 +260,51 @@ def build_sections(config, cells, prose):
         # dataset basis: numbers come from Track A via prose (operator supplies rows).
         competitors_section = prose.get("competitors")
 
+    # ── Fan-out: the web searches each model ran before answering ─────────────
+    # cell["fan_out"]: list = queries run; None = model does not expose them
+    # (Perplexity); key missing = run collected before 07.12.2026.
+    fo_rows, fo_models, fo_total = [], set(), 0
+    for p in prompts:
+        seen = {}                                       # normalised query -> row
+        for m in models:
+            q_list = (measured.get((p["id"], m)) or {}).get("fan_out")
+            if q_list is None:
+                continue
+            fo_models.add(m)
+            for i, q in enumerate(q_list):
+                k = " ".join(q.lower().replace("'", "").replace('"', "").split())
+                if k:
+                    row = seen.setdefault(k, {"query": q.strip(), "models": [], "_rank": i})
+                    row["models"].append(m)
+        if seen:
+            # shared by most models first, then interleave models (each model's 1st search, then 2nd...)
+            qs = sorted(seen.values(), key=lambda r: (-len(r["models"]), r["_rank"]))
+            for r in qs:
+                r.pop("_rank")
+            fo_total += len(qs)
+            fo_rows.append({"prompt": text_of[p["id"]], "type": p.get("type", ""), "queries": qs})
+    # "site:x.com" searches = sites the model opened directly to check (often competitors)
+    sites = Counter(_nowww(t[5:].lower().strip('"').split("/")[0])
+                    for r in fo_rows for q in r["queries"] for t in q["query"].split()
+                    if t.lower().startswith("site:") and len(t) > 5)
+    fan_out = {"rows": fo_rows, "queries_total": fo_total,
+               "sites_checked": [{"domain": d, "searches": n, "is_brand": d == brand_domain}
+                                 for d, n in sites.most_common(10)],
+               "models_exposing": [m for m in models if m in fo_models],
+               "models_hidden": [m for m in models if m not in fo_models]}
+    if not fo_rows:
+        fan_out["reason"] = ("run collected before fan-out capture (07.12.2026): re-run collect"
+                             if not any("fan_out" in c for c in measured.values())
+                             else "no model exposed its searches for these prompts")
+    fan_out.update(prose.get("fan_out", {}))
+    fan_out.setdefault("insight", "")
+
     sections = {
         "summary": summary,
         "by_llm": by_llm,
         "by_prompt": by_prompt,
         "citation_landscape": citation_landscape,
+        "fan_out": fan_out,
     }
     if competitors_section:
         sections["competitors"] = competitors_section

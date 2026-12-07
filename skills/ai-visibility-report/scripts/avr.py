@@ -91,6 +91,7 @@ def classify(cfg, p, m, a):
                                  if c["domain"] in doms],
         "cited_sources": [{"domain": dfs.domain(u), "page": re.sub(r"^https?://[^/]+", "", u) or "/"}
                           for u in a["sources"]],
+        "fan_out": a.get("fan_out_queries"),
     }
 
 

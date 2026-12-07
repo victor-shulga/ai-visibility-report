@@ -18,6 +18,7 @@ config.white_label. If a value is missing, a neutral default is used.
 """
 
 import sys, json, os
+from xml.sax.saxutils import escape as xml_escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -57,6 +58,7 @@ SECTION_TITLES = {
     "by_llm":      "By-LLM Breakdown",
     "by_prompt":   "By Prompt & Topic",
     "citations":   "Citation Landscape",
+    "fan_out":     "What AI Searches Before Answering",
     "competitors": "Competitor Comparison",
     "volume":      "AI Search Demand",
     "actions":     "Opportunities & Next Actions",
@@ -79,6 +81,7 @@ COLUMNS = {
     "competitors_dataset": ["Brand / Competitor", "Dataset Mention SoV",
                             "Dataset Citation SoV", "Dataset Visibility (SoV)"],
     "volume":            ["Keyword / Topic", "AI Search Demand"],
+    "fan_out":           ["Buyer Prompt", "Searches the AI Ran", "Models"],
     "prompt_set":        ["#", "Prompt", "Type", "Keyword"],
 }
 
@@ -754,6 +757,50 @@ def build_by_prompt(sec, cfg, styles, num):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+#  FAN-OUT  --  the web searches each model ran before answering
+# ══════════════════════════════════════════════════════════════════════════════
+
+def build_fan_out(sec, cfg, styles, num):
+    els = [PageBreak()] + section_header(SECTION_TITLES["fan_out"], num)
+    rows_in = (sec or {}).get("rows", []) or []
+    if not rows_in:
+        els += no_data_box(SECTION_TITLES["fan_out"])
+        if (sec or {}).get("reason"):
+            els.append(Paragraph(f"Reason: {sec['reason']}.", styles["muted"]))
+        return els
+    hidden = [m.split(" (")[0] for m in (sec.get("models_hidden") or [])]
+    els.append(Paragraph(
+        "Before recommending anyone, the assistant searches the web itself. These are the exact "
+        f"searches it ran for each buyer prompt ({safe_int(sec.get('queries_total'))} unique). "
+        "A page that ranks for these searches is what the model reads, so each line is a content "
+        "target. Searches several models ran are listed first."
+        + (f" Not exposed by: {', '.join(hidden)}." if hidden else ""),
+        styles["muted"]))
+    els.append(Spacer(1, 2*mm))
+    rows = []
+    for r in rows_in:
+        qs = r.get("queries", [])[:5]                   # shortcut: top 5 per prompt keeps ~7 prompts a page; full list in the data JSON
+        rows.append([
+            cell(xml_escape(r.get("prompt", ""))),
+            cell("<br/>".join("• " + xml_escape(q["query"]) for q in qs)),
+            cell("<br/>".join(", ".join(m.split(" (")[0] for m in q["models"]) for q in qs), size=7),
+        ])
+    els.append(std_table(COLUMNS["fan_out"], rows, [0.30, 0.50, 0.20]))
+    els.append(Spacer(1, 3*mm))
+    sites = sec.get("sites_checked") or []
+    if sites:
+        els += notice_box(
+            "<b>Sites the AI opened directly (site: searches):</b> "
+            + ", ".join(("<b>%s</b>" if s_["is_brand"] else "%s") % xml_escape(s_["domain"])
+                        + f" ({s_['searches']})" for s_ in sites)
+            + ". These are the vendors the model already considers; a brand not on this list "
+              "is not on the model's shortlist.", kind="info")
+    ins = (sec or {}).get("insight", "")
+    if ins: els += insight_box(ins, styles)
+    return els
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 #  SECTION 4  --  CITATION LANDSCAPE
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -1141,6 +1188,7 @@ def build_pdf(data_path: str):
     story += build_by_llm(sections.get("by_llm", {}), cfg, styles, nxt())
     story += build_by_prompt(sections.get("by_prompt", {}), cfg, styles, nxt())
     story += build_citations(sections.get("citation_landscape", {}), cfg, styles, nxt())
+    story += build_fan_out(sections.get("fan_out", {}), cfg, styles, nxt())
     if cfg.get("competitors"):
         story += build_competitors(sections.get("competitors", {}), cfg, styles, nxt())
     if sections.get("search_volume"):
